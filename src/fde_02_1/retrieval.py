@@ -1,4 +1,4 @@
-"""Lexical search, dense vector search, Reciprocal Rank Fusion, and reranking."""
+"""Simplified lexical baseline, vector search, RRF fusion, and reranking."""
 
 from __future__ import annotations
 
@@ -21,7 +21,7 @@ def lexical_search(
     chunks: list[DocumentChunk],
     top_k: int = 5,
 ) -> list[RankedChunk]:
-    """Score chunks by length-normalized query token overlap."""
+    """Score chunks using a simplified length-normalized token-overlap baseline."""
     if top_k < 1:
         raise ValueError("top_k must be at least 1")
     q_tokens = set(_tokenize(query))
@@ -86,7 +86,7 @@ def reciprocal_rank_fusion(
     top_k: int = 5,
     rrf_k: int = 60,
 ) -> list[RankedChunk]:
-    """Merge multiple ranked result lists using Reciprocal Rank Fusion (RRF)."""
+    """Merge duplicate-free ranked result lists using Reciprocal Rank Fusion (RRF)."""
     if top_k < 1:
         raise ValueError("top_k must be at least 1")
     if rrf_k < 1:
@@ -96,7 +96,13 @@ def reciprocal_rank_fusion(
     chunk_texts: dict[str, str] = {}
 
     for ranked in ranked_lists:
+        seen_in_list: set[str] = set()
         for rank_idx, item in enumerate(ranked, start=1):
+            if item.chunk_id in seen_in_list:
+                raise ValueError(
+                    f"Duplicate chunk_id {item.chunk_id} within a single ranked list"
+                )
+            seen_in_list.add(item.chunk_id)
             fused_scores[item.chunk_id] = fused_scores.get(item.chunk_id, 0.0) + (
                 1.0 / (rrf_k + rank_idx)
             )
