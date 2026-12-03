@@ -49,13 +49,25 @@ class RankedChunk(BaseModel):
 
 
 class EvalQuery(BaseModel):
-    """Benchmark query with expected relevant chunk IDs."""
+    """Benchmark query with unique, non-empty expected relevant chunk IDs."""
 
     model_config = ConfigDict(extra="forbid", strict=True)
 
     query_id: str = Field(min_length=1)
     query_text: str = Field(min_length=1)
     expected_chunk_ids: list[str] = Field(min_length=1)
+
+    @field_validator("expected_chunk_ids")
+    @classmethod
+    def _validate_unique_non_empty_ids(cls, values: list[str]) -> list[str]:
+        seen: set[str] = set()
+        for cid in values:
+            if not cid.strip():
+                raise ValueError("expected_chunk_ids must contain non-empty IDs")
+            if cid in seen:
+                raise ValueError(f"Duplicate expected chunk_id: {cid}")
+            seen.add(cid)
+        return values
 
 
 class BenchmarkSummary(BaseModel):
