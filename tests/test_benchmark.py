@@ -19,7 +19,7 @@ def test_benchmark_retrieval_pipelines_progresses_recall_and_mrr() -> None:
             doc_id="d1",
             chunk_index=0,
             text="OAuth refresh fails with ERR_TOKEN_REVOKED after password rotation.",
-            embedding=[0.3, 0.9],
+            embedding=[0.0, 1.0],
         ),
         DocumentChunk(
             chunk_id="c-auth-concept",
@@ -33,7 +33,7 @@ def test_benchmark_retrieval_pipelines_progresses_recall_and_mrr() -> None:
             doc_id="d3",
             chunk_index=0,
             text="Invoice PDF download link expires after 24 hours.",
-            embedding=[0.0, 1.0],
+            embedding=[0.8, 0.6],
         ),
     ]
 
