@@ -1,6 +1,7 @@
-"""Tests for chunking, lexical search, vector search, RRF fusion, and reranking."""
+"""Tests for chunking, lexical baseline, vector search, RRF fusion, and reranking."""
 
 import pytest
+from pydantic import ValidationError
 
 from fde_02_1.chunking import chunk_text_words
 from fde_02_1.retrieval import (
@@ -9,7 +10,7 @@ from fde_02_1.retrieval import (
     rerank_candidates,
     vector_search,
 )
-from fde_02_1.schemas import DocumentChunk
+from fde_02_1.schemas import DocumentChunk, EvalQuery, RankedChunk
 
 
 def test_chunk_text_words_overlap_and_validation() -> None:
@@ -29,6 +30,30 @@ def test_chunk_text_words_overlap_and_validation() -> None:
         chunk_text_words("doc-1", text, chunk_size=4, overlap=4)
 
 
+def test_eval_query_rejects_duplicate_or_blank_expected_ids() -> None:
+    with pytest.raises(ValidationError):
+        EvalQuery(
+            query_id="q1",
+            query_text="sample query",
+            expected_chunk_ids=["c-1", "c-1"],
+        )
+    with pytest.raises(ValidationError):
+        EvalQuery(
+            query_id="q1",
+            query_text="sample query",
+            expected_chunk_ids=["   "],
+        )
+
+
+def test_rrf_rejects_duplicate_chunk_ids_within_single_list() -> None:
+    dup_list = [
+        RankedChunk(chunk_id="c-1", score=0.9, text="First chunk"),
+        RankedChunk(chunk_id="c-1", score=0.5, text="First chunk"),
+    ]
+    with pytest.raises(ValueError):
+        reciprocal_rank_fusion([dup_list], top_k=2)
+
+
 def test_hybrid_rrf_and_second_stage_reranking() -> None:
     chunks = [
         DocumentChunk(
@@ -36,7 +61,7 @@ def test_hybrid_rrf_and_second_stage_reranking() -> None:
             doc_id="d1",
             chunk_index=0,
             text="Gateway returned ERR_504_TIMEOUT during upstream pool drain.",
-            embedding=[0.2, 0.8],
+            embedding=[0.0, 1.0],
         ),
         DocumentChunk(
             chunk_id="c-semantic-match",
