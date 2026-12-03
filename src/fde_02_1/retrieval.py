@@ -65,13 +65,26 @@ def vector_search(
     """Rank chunks by cosine similarity against a query embedding."""
     if top_k < 1:
         raise ValueError("top_k must be at least 1")
+    if not query_embedding:
+        raise ValueError("query_embedding must not be empty")
+    for val in query_embedding:
+        if not math.isfinite(val):
+            raise ValueError("query_embedding element must be finite")
     if not chunks:
         return []
 
-    scored: list[RankedChunk] = []
+    expected_dim = len(query_embedding)
     for chunk in chunks:
         if not chunk.embedding:
             raise ValueError(f"Chunk {chunk.chunk_id} is missing an embedding")
+        if len(chunk.embedding) != expected_dim:
+            raise ValueError(
+                f"Chunk {chunk.chunk_id} embedding dimension {len(chunk.embedding)} "
+                f"does not match query dimension {expected_dim}"
+            )
+
+    scored: list[RankedChunk] = []
+    for chunk in chunks:
         sim = _cosine_similarity(query_embedding, chunk.embedding)
         scored.append(
             RankedChunk(chunk_id=chunk.chunk_id, score=sim, text=chunk.text)
