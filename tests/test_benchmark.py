@@ -40,7 +40,7 @@ def test_benchmark_retrieval_pipelines_progresses_recall_and_mrr() -> None:
     queries = [
         EvalQuery(
             query_id="q1",
-            query_text="ERR_TOKEN_REVOKED sign-in issue",
+            query_text="ERR_TOKEN_REVOKED password rotation",
             expected_chunk_ids=["c-auth-code", "c-auth-concept"],
         )
     ]
