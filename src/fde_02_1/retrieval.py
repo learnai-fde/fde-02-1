@@ -92,17 +92,18 @@ def reciprocal_rank_fusion(
     if rrf_k < 1:
         raise ValueError("rrf_k must be at least 1")
 
+    for ranked in ranked_lists:
+        seen_ids: set[str] = set()
+        for item in ranked:
+            if item.chunk_id in seen_ids:
+                raise ValueError(f"Duplicate chunk_id in ranked list: {item.chunk_id}")
+            seen_ids.add(item.chunk_id)
+
     fused_scores: dict[str, float] = {}
     chunk_texts: dict[str, str] = {}
 
     for ranked in ranked_lists:
-        seen_in_list: set[str] = set()
         for rank_idx, item in enumerate(ranked, start=1):
-            if item.chunk_id in seen_in_list:
-                raise ValueError(
-                    f"Duplicate chunk_id {item.chunk_id} within a single ranked list"
-                )
-            seen_in_list.add(item.chunk_id)
             fused_scores[item.chunk_id] = fused_scores.get(item.chunk_id, 0.0) + (
                 1.0 / (rrf_k + rank_idx)
             )
