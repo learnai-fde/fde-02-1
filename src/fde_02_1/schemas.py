@@ -59,14 +59,11 @@ class EvalQuery(BaseModel):
 
     @field_validator("expected_chunk_ids")
     @classmethod
-    def _validate_unique_non_empty_ids(cls, values: list[str]) -> list[str]:
-        seen: set[str] = set()
-        for cid in values:
-            if not cid.strip():
-                raise ValueError("expected_chunk_ids must contain non-empty IDs")
-            if cid in seen:
-                raise ValueError(f"Duplicate expected chunk_id: {cid}")
-            seen.add(cid)
+    def _validate_expected_ids(cls, values: list[str]) -> list[str]:
+        if any(not value.strip() for value in values):
+            raise ValueError("Expected chunk IDs must not be empty")
+        if len(values) != len(set(values)):
+            raise ValueError("Expected chunk IDs must be unique")
         return values
 
 
